@@ -57,8 +57,8 @@
       "cellHeight": 512,
       "columns": 4,
       "rows": 2,
-      "sha256": "2c35554e70e0bea2878ecb622388e6dc88d878ea051667de6c31c6aaf0981cc2",
-      "provenance": "Original Gemini atlas with only idle-b (frame 7) adjusted to share the idle loop while adding a subtle upper-body breath."
+      "sha256": "8a2a9808861a53d05aa5d82d70f4842f79f368ce06c2680a4e16102a76f10ae6",
+      "provenance": "Gemini work-b (frame 1) reuses work-a with the forearms reposed for alternating keystrokes. Retains the earlier idle-b (frame 7) breathing edit."
     },
     {
       "path": "assets/demo/self/locomotion.png",

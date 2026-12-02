@@ -74,7 +74,7 @@ test('independent mounted scythe lifecycle: one prop, freeze, return, replacemen
   const emit = async (agents: readonly OfficeAgent[], phase: AdapterState['phase'] = 'connected', extra: Partial<OfficeSnapshot> = {}) => { snapshot = { ...snapshot, ...extra, agents }; await act(async () => listeners.forEach(fn => fn({ phase, snapshot, error: null }))); };
   const step = async (count = 1) => { for (let i = 0; i < count; i++) { now += 100; const jobs = [...frames.values()]; frames.clear(); await act(async () => { jobs.forEach(fn => fn(now)); timers.forEach(fn => fn()); }); } };
   const self = () => container.querySelector('[data-office-seat-kind="owner"][data-office-actor]')!;
-  const visual = () => ({ style: self()?.getAttribute('style'), sprite: self()?.querySelector('.wo-sprite')?.getAttribute('style'), phase: self()?.getAttribute('data-office-personal-phase'), owner: container.querySelector('[data-scythe-owner]')?.getAttribute('data-scythe-owner') });
+  const visual = () => ({ style: self()?.getAttribute('style'), sprite: self()?.querySelector('.wo-sprite')?.outerHTML, phase: self()?.getAttribute('data-office-personal-phase'), owner: container.querySelector('[data-scythe-owner]')?.getAttribute('data-scythe-owner') });
   const oneWeapon = () => { assert.equal(container.querySelectorAll('[data-scythe-owner]').length, 1); assert.equal(container.querySelectorAll('[data-office-seat-kind="owner"][data-office-actor]').length, 1); };
   const setReduced = async (value: boolean) => { await act(async () => { reduced = value; media.forEach(fn => fn()); }); };
   const click = async (text: string) => { const button = [...container.querySelectorAll('button')].find(button => button.textContent === text); assert.ok(button, text); await act(async () => button.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))); };
@@ -83,12 +83,18 @@ test('independent mounted scythe lifecycle: one prop, freeze, return, replacemen
   try {
     await t.test('all exact sampled frames render only the matching weapon owner', async () => {
       const owner = { ...fixedOfficeSeats().find((seat: { kind: string }) => seat.kind === 'owner'), empty: false };
-      for (const ms of [0, 1999, 2000, 3199, 3200, 3449, 3450, 3699, 3700, 3949, 3950, 4199, 4200, 6799, 6800, 7049, 7050, 7299, 7300, 7549, 7550, 7799, 7800, 8999, 9000, 10999]) {
+      for (const ms of [0, 1999, 2000, 3199, 3200, 3449, 3450, 3699, 3700, 3949, 3950, 4199, 4200, ...Array.from({ length: 8 }, (_, i) => 4300 + 100 * i), 6799, 6800, 7049, 7050, 7299, 7300, 7549, 7550, 7799, 7800, 8999, 9000, 10999]) {
         const personal = personalDemo('self', ms)!;
         await act(async () => root.render(createElement(WholeOfficeScene, { layout: 'independent-desks', seats: [owner], canAnimate: true, reducedMotion: false, childCount: 0, floorLabel: '', floorStatus: '', poseForSeat: () => ({ ...personalPose(personal), label: 'test' }) })));
         oneWeapon();
         assert.equal(visual().owner, actorHasScythe(personal) ? 'actor' : 'stand', `at ${ms}`);
         assert.equal(container.querySelectorAll('.wo-scythe-rack').length, 0, 'old duplicate rack removed');
+        const { sheet, frame } = personalPose(personal);
+        if (sheet === 'pickup' || sheet === 'extra') {
+          const sprite = self().querySelector('svg.wo-sprite');
+          assert.equal(sprite?.getAttribute('viewBox'), `${frame % 4 * 512} ${Math.floor(frame / 4) * 512} 512 512`);
+          assert.ok(sprite.querySelector('image')?.getAttribute('href')?.endsWith(`/self/${sheet}.png`));
+        }
       }
     });
     await t.test('unknown and reduced motion preserve exact style, frame, and ownership in every personal phase', async () => {
@@ -157,7 +163,7 @@ test('independent mounted scythe lifecycle: one prop, freeze, return, replacemen
         assert.equal(self().getAttribute('data-office-persona'), 'self');
         assert.equal(self().getAttribute('data-office-status'), 'unknown');
         assert.equal(self().getAttribute('data-office-personal-phase'), 'putdown');
-        assert.match(self().querySelector('.wo-sprite')?.getAttribute('style') ?? '', /self\/pickup/);
+        assert.match(self().querySelector('.wo-sprite image')?.getAttribute('href') ?? '', /self\/pickup/);
         for (let i = 0; i < 40 && images.length; i++) await act(async () => images.splice(0).forEach(image => image.finish()));
         await step(50); oneWeapon(); assert.equal(visual().owner, 'stand');
         assert.equal(self().getAttribute('data-office-persona'), character);
@@ -170,7 +176,7 @@ test('independent mounted scythe lifecycle: one prop, freeze, return, replacemen
       await render(false); oneWeapon();
       assert.equal(visual().owner, 'actor');
       assert.equal(self().getAttribute('data-office-persona'), 'self');
-      assert.doesNotMatch(self().querySelector('.wo-sprite')?.getAttribute('style') ?? '', /replacement-extra/);
+      assert.match(self().querySelector('.wo-sprite image')?.getAttribute('href') ?? '', /self\/(?:extra|pickup)\.png$/);
       await act(async () => images.splice(0).forEach(image => image.finish()));
       await step(50); oneWeapon(); assert.equal(visual().owner, 'stand');
     });
