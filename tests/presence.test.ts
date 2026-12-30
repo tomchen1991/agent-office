@@ -4,7 +4,7 @@ import type { OfficeAgent } from '../src/core.ts';
 import { PRESENCE_MAPPING } from '../src/presenceConfig.ts';
 import { residentSeatReport } from '../src/residentLayout.ts';
 import { residentPersona } from '../src/residentVisuals.ts';
-import { createPresenceSeatAllocator, presenceTopology, providerCharacter, presenceCollaboration, presenceStatus, normalizePresence } from '../src/presence.ts';
+import { createPresenceSeatAllocator, presenceTopology, providerCharacter, modelCharacter, presenceCollaboration, presenceStatus, normalizePresence } from '../src/presence.ts';
 
 test('new arrivals and departures do not move surviving public members', () => {
   const allocate = createPresenceSeatAllocator();
@@ -201,7 +201,7 @@ test('two reported groups get separate stable tables; ordinary PI keeps its desk
   assert.equal(allocate(presenceTopology(stale), stale).team.seatAssignments!.c, undefined);
 });
 
-test('provider selects appearance without guessing unknown vendors', () => {
+test('provider selects appearance by known vendor suffix without guessing unknown vendors', () => {
   assert.equal(providerCharacter('codex'), 'chatgpt');
   assert.equal(providerCharacter(' Codex '), 'chatgpt');
   assert.equal(providerCharacter('openai-codex'), 'chatgpt');
@@ -211,10 +211,37 @@ test('provider selects appearance without guessing unknown vendors', () => {
   for (const provider of [' Google ', 'Gemini', 'google-gemini-cli', 'google-antigravity', 'antigravity', 'AGY']) {
     assert.equal(providerCharacter(provider), 'gemini');
   }
-  assert.equal(providerCharacter('proxy-gemini'), undefined);
+  for (const provider of ['proxy-gemini', 'vendor_google_antigravity', 'custom-google-gemini-cli']) {
+    assert.equal(providerCharacter(provider), 'gemini');
+  }
+  assert.equal(providerCharacter('proxy-openai'), 'chatgpt');
+  assert.equal(providerCharacter('vendor-deepseek'), 'deepseek');
+  assert.equal(providerCharacter('proxy-xai'), 'grok');
+  assert.equal(providerCharacter('notgemini'), undefined);
   assert.equal(providerCharacter('anthropic'), undefined);
   assert.equal(providerCharacter(null), undefined);
   assert.equal(providerCharacter('proxy-openai-unknown'), undefined);
+});
+
+test('model family identifies appearance when provider is custom or unrecognized', () => {
+  for (const [model, character] of [
+    ['deepseek-v4.1-flash', 'deepseek'],
+    ['opencode-go/deepseek-v4.1-flash', 'deepseek'],
+    ['google/gemini-3-pro', 'gemini'],
+    ['gpt-5-codex', 'chatgpt'],
+    ['grok-4', 'grok'],
+  ] as const) assert.equal(modelCharacter(model), character);
+  assert.equal(modelCharacter('notdeepseek'), undefined);
+  assert.equal(modelCharacter('claude-4-opus'), undefined);
+  assert.equal(modelCharacter(null), undefined);
+  const row = { sourceId: 'agent', instanceId: 'one', status: 'working', freshness: 'fresh', ageMs: 100,
+    data: { instance_id: 'one', member_name: 'Agent', provider: 'opencode-go', model: 'deepseek-v4.1-flash' } };
+  const frame = { version: 1, persistence: 'memory', complete: true, processId: 'epoch', staleAfterMs: 45000, instances: [row] };
+  const agent = normalizePresence(frame).snapshot.agents[0];
+  assert.equal(agent.character, 'deepseek');
+  assert.equal(agent.provider, 'opencode-go');
+  assert.equal(agent.model, 'deepseek-v4.1-flash');
+  assert.equal(normalizePresence(frame, { sourceCharacters: { agent: 'grok' } }).snapshot.agents[0].character, 'grok');
 });
 
 test('Codex uses dragon artwork without becoming PI or acquiring a resident identity', () => {
