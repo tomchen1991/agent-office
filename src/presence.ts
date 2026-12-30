@@ -15,14 +15,39 @@ export interface PresenceMapping {
   sourceLabels?: Record<string, string>;
 }
 
+const providerCharacters: readonly (readonly [string, CharacterId])[] = [
+  ['openai', 'chatgpt'], ['codex', 'chatgpt'], ['chatgpt', 'chatgpt'], ['azure-openai', 'chatgpt'], ['azure-openai-responses', 'chatgpt'],
+  ['deepseek', 'deepseek'],
+  ['xai', 'grok'], ['x-ai', 'grok'], ['grok', 'grok'],
+  ['google', 'gemini'], ['gemini', 'gemini'], ['google-gemini-cli', 'gemini'], ['google-antigravity', 'gemini'], ['antigravity', 'gemini'], ['agy', 'gemini'],
+];
+
 /** Appearance only: never infer source identity or collaboration from provider. */
 export function providerCharacter(provider: unknown): CharacterId | undefined {
   if (typeof provider !== 'string') return undefined;
   const key = provider.trim().toLowerCase();
-  if (['openai', 'codex', 'openai-codex', 'azure-openai', 'azure-openai-responses'].includes(key)) return 'chatgpt';
-  if (key === 'deepseek') return 'deepseek';
-  if (['xai', 'x-ai', 'grok'].includes(key)) return 'grok';
-  if (['google', 'gemini', 'google-gemini-cli', 'google-antigravity', 'antigravity', 'agy'].includes(key)) return 'gemini';
+  for (const [alias, character] of providerCharacters) {
+    if (!key.endsWith(alias)) continue;
+    const start = key.length - alias.length;
+    if (start === 0 || !/[a-z0-9]/.test(key[start - 1])) return character;
+  }
+  return undefined;
+}
+
+const modelCharacters = new Map<string, CharacterId>([
+  ['openai', 'chatgpt'], ['codex', 'chatgpt'], ['chatgpt', 'chatgpt'], ['gpt', 'chatgpt'],
+  ['deepseek', 'deepseek'],
+  ['xai', 'grok'], ['grok', 'grok'],
+  ['google', 'gemini'], ['gemini', 'gemini'], ['antigravity', 'gemini'], ['agy', 'gemini'],
+]);
+
+/** Model-family appearance fallback; delimited tokens only, e.g. deepseek-v4.1-flash. */
+export function modelCharacter(model: unknown): CharacterId | undefined {
+  if (typeof model !== 'string') return undefined;
+  for (const token of model.trim().toLowerCase().split(/[^a-z0-9]+/)) {
+    const character = modelCharacters.get(token);
+    if (character) return character;
+  }
   return undefined;
 }
 
@@ -136,7 +161,8 @@ export function normalizePresence(input: unknown, config: PresenceMapping = {}, 
     const kind = own(config.sourceKinds, row.sourceId);
     const mapped = own(config.instanceCharacters, JSON.stringify([row.sourceId, row.instanceId])) ?? own(config.sourceCharacters, row.sourceId) ??
       (kind === 'auto-fix' ? 'github' : kind === 'self' ? 'self' : undefined) ?? providerCharacter(d.provider) ??
-      (d.provider == null ? own(config.sourceMemberCharacters, JSON.stringify([row.sourceId, d.member_name])) : undefined);
+      (d.provider == null ? own(config.sourceMemberCharacters, JSON.stringify([row.sourceId, d.member_name])) : undefined) ??
+      modelCharacter(d.model);
     const character: CharacterId = mapped && ['self', 'github', 'deepseek', 'chatgpt', 'grok', 'gemini'].includes(mapped) ? mapped : 'unknown';
     return {
       id: JSON.stringify([row.sourceId, row.instanceId]), identity: { sourceId: row.sourceId, instanceId: row.instanceId, collectorEpoch: processId },
