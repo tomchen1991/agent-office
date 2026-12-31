@@ -5,7 +5,7 @@ import type { LiveOfficeTarget } from '../src/liveOfficeMotion.ts';
 import { personalAssets, personalAssetsReady, personalDemo } from '../src/personalIdle.ts';
 import { demoCharacters } from '../src/demoAssets.ts';
 
-for (const role of ['deepseek', 'chatgpt', 'grok'] as const) {
+for (const role of ['deepseek', 'chatgpt', 'grok', 'gemini'] as const) {
   test(`${role}: own seated leisure loops only during fresh daytime idle`, () => {
     const character = demoCharacters.find(item => item.id === role)!;
     assert.deepEqual(personalAssets(character), [character.seated.src]);
@@ -26,8 +26,13 @@ for (const role of ['deepseek', 'chatgpt', 'grok'] as const) {
     }
     assert.equal(reconcileLiveOffice(actors, [target], true)[0].personal, undefined);
     assert.equal(reconcileLiveOffice(actors, [{ ...target, personalRole: undefined }])[0].personal, undefined);
+    assert.equal(reconcileLiveOffice(actors, [{ ...target, identityKey: null }])[0].personal, undefined);
     assert.equal(reconcileLiveOffice(actors, [{ ...target, nightRest: true }])[0].personal, undefined);
     assert.equal(advanceLiveOffice([{ ...seated[0], nightRest: true }], 10000)[0].phase, 'seated');
     assert.equal(personalDemo(role, 11000), undefined);
+    const partial = advanceLiveOffice(reconcileLiveOffice([], [{ ...target, personalRole: undefined }], true), 4000);
+    const switched = reconcileLiveOffice(partial, [target]);
+    assert.equal(advanceLiveOffice(switched, 4999)[0].phase, 'seated', 'new persona must earn a fresh idle delay');
+    assert.equal(advanceLiveOffice(switched, 5000)[0].personal?.phase, 'slack');
   });
 }

@@ -60,8 +60,30 @@ test('mounted seated breaks: own assets, idle delay, pause, all interruptions, s
       await step(49); assert.equal(phaseOf(), 'seated'); await step(3); assert.equal(phaseOf(), 'seated-break');
       assert.match(actor().innerHTML, new RegExp(`${next}/seated-break`));
     }
+    persona = 'gemini'; await emit(); for (let i = 0; i < 40 && images.length; i++) await act(async () => images.splice(0).forEach(fn => fn()));
+    assert.equal(phaseOf(), 'seated'); assert.equal(sheet(), 'seated');
+    await step(49); assert.equal(phaseOf(), 'seated');
+    await step(3); assert.equal(phaseOf(), 'personal'); assert.equal(actor().getAttribute('data-office-personal-phase'), 'slack');
+    assert.equal(sheet(), 'seated'); assert.equal(actor().getAttribute('data-office-status'), 'idle');
+    assert.match(actor().innerHTML, /gemini\/seated/);
+    const geminiFrames = new Set<string | null | undefined>();
+    for (let tick = 0; tick < 14; tick++) { geminiFrames.add(actor().querySelector('[data-office-frame]')?.getAttribute('data-office-frame')); await step(); }
+    assert.deepEqual([...geminiFrames].sort(), ['2', '3']);
+    const geminiPlacement = actor().getAttribute('style');
+    await click('暂停状态动画'); const geminiFrozen = actor().innerHTML; await step(10); assert.equal(actor().innerHTML, geminiFrozen);
+    status = 'working'; await emit(); assert.equal(phaseOf(), 'seated'); assert.equal(actor().getAttribute('data-office-personal-phase'), null);
+    await click('继续状态动画');
+    for (const interruption of ['waiting', 'stopping', 'unknown'] as const) {
+      status = 'idle'; await emit(); await step(52); assert.equal(phaseOf(), 'personal'); assert.equal(actor().getAttribute('style'), geminiPlacement);
+      status = interruption; await emit(); assert.equal(phaseOf(), 'seated'); assert.equal(actor().getAttribute('data-office-personal-phase'), null);
+    }
+    status = 'idle'; await emit(); await step(52); assert.equal(phaseOf(), 'personal');
+    freshness = 'stale'; await emit(); assert.equal(phaseOf(), 'seated'); assert.equal(actor().getAttribute('data-office-status'), 'unknown');
+    freshness = 'fresh'; await emit(); await step(52); assert.equal(phaseOf(), 'personal');
+    phase = 'disconnected'; await emit(); assert.equal(phaseOf(), 'seated');
+    phase = 'connected'; await emit(); await step(52); assert.equal(phaseOf(), 'personal');
     await act(async () => { reduced = true; media.forEach(fn => fn()); }); assert.equal(phaseOf(), 'seated'); assert.equal(sheet(), 'seated'); assert.equal(frames.size, 0);
-    reduced = false; failBreak = true; await renderLive('missing-break'); await step(160);
+    reduced = false; persona = 'deepseek'; failBreak = true; await renderLive('missing-break'); await step(160);
     assert.equal(phaseOf(), 'seated'); assert.equal(sheet(), 'seated');
     assert.equal(container.querySelector('[data-office-assets-ready]')?.getAttribute('data-office-assets-ready'), 'true');
     failBreak = false;

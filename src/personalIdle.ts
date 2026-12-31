@@ -3,7 +3,7 @@ import type { DemoStage } from './demoTimeline.ts';
 import type { DemoCharacter } from './demoAssets.ts';
 import { officeActorWidth, officeApproachPoint, pointAlongOfficeRoute } from './wholeOfficeGeometry.ts';
 import type { OfficeSeat } from './wholeOfficeGeometry.ts';
-export type PersonalRole = 'self' | 'github' | 'deepseek' | 'chatgpt' | 'grok';
+export type PersonalRole = 'self' | 'github' | 'deepseek' | 'chatgpt' | 'grok' | 'gemini';
 export type PersonalPhase = 'slack' | 'game' | 'rise' | 'out' | 'pickup' | 'scythe' | 'putdown' | 'back' | 'settle';
 export interface PersonalIdle {
   phase: PersonalPhase; elapsedMs: number; returnFrom?: number;
@@ -95,11 +95,11 @@ export function actorHasScythe(action?: PersonalIdle): boolean {
   return owner === 'held' || owner === 'returning';
 }
 export function personalAssets(character: DemoCharacter): string[] {
-  if (['deepseek', 'chatgpt', 'grok'].includes(character.id)) return [character.seated.src];
+  if (['deepseek', 'chatgpt', 'grok', 'gemini'].includes(character.id)) return [character.seated.src];
   return [character.extra?.src, ...(character.id === 'self' ? [character.pickup?.src, character.parkedScythe?.src] : [])].filter((src): src is string => Boolean(src));
 }
 export function personalAssetsReady(character: DemoCharacter, loaded: readonly string[]): boolean {
-  if (['deepseek', 'chatgpt', 'grok'].includes(character.id)) return loaded.includes(character.seated.src);
+  if (['deepseek', 'chatgpt', 'grok', 'gemini'].includes(character.id)) return loaded.includes(character.seated.src);
   return Boolean(character.extra && (character.id !== 'self' || (character.pickup && character.parkedScythe))) && personalAssets(character).every(src => loaded.includes(src));
 }
 

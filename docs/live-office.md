@@ -38,7 +38,7 @@ Supply **exactly one** of:
 | --- | --- |
 | New fresh explicit `working`, `idle`, `waiting`, or `stopping` presence | One arrival and sit sequence, then the newest status. |
 | Fresh `working` after seating | Approved seated work frames 0/1 and active monitor/keyboard. |
-| Fresh `idle` or `waiting` | 默认坐姿待机帧 6/7；DeepSeek、ChatGPT、Grok 在白天连续 `idle` 5 秒后循环各自坐姿摸鱼帧 2/3。`waiting` 不触发；工作恢复、状态未知、身份变化、夜间或减少动态时取消。 |
+| Fresh `idle` or `waiting` | 默认坐姿待机帧 6/7；DeepSeek、ChatGPT、Grok 在白天连续 `idle` 5 秒后播放各自专属坐姿 `seatedBreak`，Gemini 循环已批准的工位端杯帧 2/3。`waiting` 不触发；工作恢复、状态未知、身份变化、夜间或减少动态时取消。 |
 | Fresh `stopping` | Neutral seated frame 6 and explicit stopping label. No error frames. |
 | Fresh, explicitly reported `unknown` | A bound identity can render directly in a neutral seated pose without playing arrival or work. |
 | `unknown` caused by uncertainty (such as stale or disconnected data) | Does not spawn a new actor. Existing observations can remain neutral; no working animation. |

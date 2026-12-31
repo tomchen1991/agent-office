@@ -79,7 +79,7 @@ export function reconcileLiveOffice(previous: LiveOfficeMotionState, targets: re
       actor = { ...actor, phase: 'seated', elapsedMs: 0 };
       next.phase = 'seated'; next.elapsedMs = 0;
     }
-    if (next.phase === 'seated' && (actor.seatedBreakRole !== target.seatedBreakRole || actor.seatedBreakArtKey !== target.seatedBreakArtKey)) next.elapsedMs = 0;
+    if (next.phase === 'seated' && (actor.seatedBreakRole !== target.seatedBreakRole || actor.seatedBreakArtKey !== target.seatedBreakArtKey || actor.personalRole !== target.personalRole)) next.elapsedMs = 0;
     if (actor.phase === 'drowse' || actor.phase === 'sleep' || actor.phase === 'wake') {
       if (target.status === 'unknown' || !target.identityKey || target.nightArtReady === false || actor.nightArtKey !== target.nightArtKey || reducedMotion || actor.seatKey !== target.seatKey) {
         return target.status === 'offline' ? [] : [{ ...next, phase: 'seated', elapsedMs: 0, personal: undefined }];
@@ -94,7 +94,7 @@ export function reconcileLiveOffice(previous: LiveOfficeMotionState, targets: re
       return [{ ...next, phase: 'seated', elapsedMs: 0, personal: undefined }];
     }
     if (actor.phase === 'personal' && !reducedMotion && actor.seatKey === target.seatKey && (actor.personalRole === target.personalRole || actor.personalRole === 'self')) {
-      const personal = target.status === 'idle' && !target.nightRest ? actor.personal : actor.personal && interruptPersonal(actor.personal);
+      const personal = target.status === 'idle' && target.identityKey && !target.nightRest ? actor.personal : actor.personal && interruptPersonal(actor.personal);
       if (personal) return [{ ...next, personalRole: actor.personalRole, personal }];
       actor = { ...actor, phase: 'seated', personal: undefined, elapsedMs: 0 };
       next.phase = 'seated'; next.personal = undefined; next.elapsedMs = 0;
